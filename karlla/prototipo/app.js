@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var K_PATH = 'M0 0 H30 V35 L65 0 H100 L55 50 L100 100 H65 L30 65 V100 H0 Z';
+  var K_PATH = 'M0 -0.3 H30 V35 L65 -0.3 H100 L55 50 L100 100.3 H65 L30 65.3 V100.3 H0 Z';
   var A_PATH = 'M8 42 Q12 24 46 24 H62 Q100 24 100 50 V100 H72 V91 Q60 100 34 100 Q0 100 0 76 Q0 52 38 52 H72 V48 Q72 40 52 40 Q38 40 34 45 Z M30 76 Q30 85 48 85 Q72 85 72 72 V65 H46 Q30 65 30 76 Z';
   var R_PATH = 'M8 26 H36 V39 Q48 24 76 24 H96 V48 H72 Q38 48 38 66 V100 H8 Z';
   var L_PATH = 'M12 0 H62 V82 H90 V100 H10 V82 H34 V18 H12 Z';
@@ -24,6 +24,8 @@
   var endRow = 2;
   var steps = 0;
   var rowH = 0;
+  var viewH = 0;
+  var viewW = 0;
   var els = {};
 
   var ticking = false;
@@ -58,6 +60,12 @@
       '</svg>';
   }
 
+  function measure() {
+    viewW = document.documentElement.clientWidth || window.innerWidth;
+    viewH = document.documentElement.clientHeight || window.innerHeight;
+    rowH = viewH / cfg.rows;
+  }
+
   function build() {
     cfg = mq.matches ? LAYOUTS.mobile : LAYOUTS.desktop;
     startRow = cfg.rows - 3;
@@ -66,11 +74,14 @@
 
     var cols = cfg.cols;
     var rows = cfg.rows;
+    var grid = rows + 3;
+
+    measure();
 
     wallEl.innerHTML =
-      '<svg viewBox="0 0 ' + cols + ' ' + rows + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<svg viewBox="0 0 ' + cols + ' ' + grid + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<defs>' + kTile('wallPat') + '</defs>' +
-      '<rect width="' + cols + '" height="' + rows + '" fill="url(#wallPat)" />' +
+      '<rect width="' + cols + '" height="' + grid + '" fill="url(#wallPat)" />' +
       '</svg>';
 
     corridorEl.style.left = (cfg.corridorStart / cols) * 100 + '%';
@@ -78,21 +89,29 @@
 
     corridorEl.innerHTML =
       '<div id="corridor-bg"></div>' +
+      '<div id="floor" class="layer"></div>' +
       '<div id="upper" class="layer"></div>' +
       '<div id="row-b" class="layer"></div>' +
       '<div id="row-a" class="layer"></div>' +
       '<div id="karlla" class="layer"></div>';
 
     els.bg = document.getElementById('corridor-bg');
+    els.floor = document.getElementById('floor');
     els.upper = document.getElementById('upper');
     els.b = document.getElementById('row-b');
     els.a = document.getElementById('row-a');
     els.karlla = document.getElementById('karlla');
 
     els.upper.innerHTML =
-      '<svg viewBox="0 0 6 ' + rows + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<svg viewBox="0 0 6 ' + grid + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<defs>' + kTile('upPat') + '</defs>' +
-      '<rect width="6" height="' + rows + '" fill="url(#upPat)" />' +
+      '<rect width="6" height="' + grid + '" fill="url(#upPat)" />' +
+      '</svg>';
+
+    els.floor.innerHTML =
+      '<svg viewBox="0 0 6 5" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs>' + kTile('floorPat') + '</defs>' +
+      '<rect width="6" height="5" fill="url(#floorPat)" />' +
       '</svg>';
 
     els.b.innerHTML = rowMarkup('rowBPat');
@@ -104,10 +123,8 @@
 
   function update() {
     var rows = cfg.rows;
-    rowH = (stage.clientHeight || window.innerHeight) / rows;
-
     var doc = document.documentElement;
-    var scrollMax = Math.max(1, doc.scrollHeight - window.innerHeight);
+    var scrollMax = Math.max(1, doc.scrollHeight - viewH);
     var y = window.scrollY || window.pageYOffset || 0;
     if (y < 0) y = 0;
     if (y > scrollMax) y = scrollMax;
@@ -129,28 +146,37 @@
     }
 
     var karllaRow = startRow - u;
+    var gridH = (rows + 3) * rowH;
 
     // Fileiras inteiras acima do par de transição: 0 .. R - 3
     var visibleRows = Math.max(0, R - 2);
-    els.upper.style.height = rows * rowH + 'px';
-    els.upper.style.clipPath = 'inset(0 0 ' + ((1 - visibleRows / rows) * 100) + '% 0)';
+    wallEl.style.height = gridH + 'px';
+    els.upper.style.height = gridH + 'px';
+    els.upper.style.clipPath = 'inset(0 0 ' + Math.round((rows + 3 - visibleRows) * rowH) + 'px 0)';
 
-    // Fileira B (2 acima): cortada na base em t * 50%
-    els.b.style.height = rowH + 'px';
-    els.b.style.top = (R - 2) * rowH + 'px';
-    els.b.style.clipPath = 'inset(0 0 ' + (t * 50) + '% 0)';
+    // Cortes verticais arredondados: sem linha escura de subpixel
+    var cut = Math.round(t * 0.5 * rowH);
+
+    // Fileira B (2 acima): cortada na base em t * 50% (+0.5px de emenda sobre A)
+    els.b.style.height = rowH + 0.5 + 'px';
+    els.b.style.top = Math.round((R - 2) * rowH) + 'px';
+    els.b.style.clipPath = 'inset(0 0 ' + cut + 'px 0)';
 
     // Fileira A (1 acima): base colada no topo de Karlla, cortada no topo em t * 50%
     els.a.style.height = rowH + 'px';
-    els.a.style.top = (R - t - 1) * rowH + 'px';
-    els.a.style.clipPath = 'inset(' + (t * 50) + '% 0 0 0)';
+    els.a.style.top = Math.round((R - t - 1) * rowH) + 'px';
+    els.a.style.clipPath = 'inset(' + cut + 'px 0 0 0)';
 
     // Karlla
     els.karlla.style.height = rowH + 'px';
-    els.karlla.style.top = karllaRow * rowH + 'px';
+    els.karlla.style.top = Math.round(karllaRow * rowH) + 'px';
 
     // Vão vazio até as 2 fileiras fixas do fundo
     els.bg.style.height = (rows - 2) * rowH + 'px';
+
+    // 5 fileiras fixas: 2 da moldura inferior + 3 de sangria para 100lvh
+    els.floor.style.top = Math.round((rows - 2) * rowH) + 'px';
+    els.floor.style.height = 5 * rowH + 'px';
   }
 
   function requestUpdate() {
@@ -163,11 +189,15 @@
   }
 
   window.addEventListener('scroll', requestUpdate, { passive: true });
-  window.addEventListener('resize', requestUpdate, { passive: true });
 
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', requestUpdate, { passive: true });
+  // Recalcula rowH só quando a largura/breakpoint muda (sem pulo ao recolher barras)
+  function onResize() {
+    var w = document.documentElement.clientWidth || window.innerWidth;
+    if (w !== viewW || !mq.matches) measure();
+    requestUpdate();
   }
+
+  window.addEventListener('resize', onResize, { passive: true });
 
   function onLayoutChange() {
     build();
