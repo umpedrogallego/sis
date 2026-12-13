@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#710d0d" />
-  <title>Karlla</title>
+  <title>KKKKKarlla</title>
   <link rel="canonical" href="http://umpedrogallego.github.io/sis/karlla/" />
   <!-- Ícone Play público: http://umpedrogallego.github.io/sis/karlla/ -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23710d0d'/%3E%3Cpath d='M0 0 H30 V38 L66 0 H100 L58 46 L100 100 H64 L37 62 L30 70 V100 H0 Z' transform='translate(8 8) scale(0.84)' fill='%23d50d0d'/%3E%3C/svg%3E" />
+  <link rel="icon" href="https://umpedrogallego.github.io/sis/karlla/favikon.ico" />
   <style>
     :root {
       --bg-color: #710d0d;
@@ -22,9 +22,6 @@
       --hover-opacity: 1;
       --karlla-len: 6;
 
-      /* Cursor customizado: K branco (#ffffff) com borda vermelha (#ff0000) de 1px */
-      --k-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='-1 -1 24 24'%3E%3Cpath transform='scale(0.22)' d='M0 0 H30 V38 L66 0 H100 L58 46 L100 100 H64 L37 62 L30 70 V100 H0 Z' fill='%23ffffff' stroke='%23ff0000' stroke-width='4.545' stroke-linejoin='miter'/%3E%3C/svg%3E") 0 0, auto;
-
       --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", Menlo, Monaco, Consolas, monospace;
     }
 
@@ -36,23 +33,28 @@
 
     html {
       width: 100%;
-      min-height: 100%;
+      height: 100vh;
+      height: 100dvh;
       background: var(--bg-color);
       overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior-y: none;
       scrollbar-width: none;
       -ms-overflow-style: none;
-      cursor: var(--k-cursor);
+      cursor: auto;
     }
 
     body {
       width: 100%;
-      height: 161.5385svh; /* fallback; JS reescreve com (rows - 5) / rows */
+      height: 161.5385vh;
+      height: 161.5385dvh; /* fallback; JS recalcula a partir de --rows */
       background: var(--bg-color);
       color: var(--fg-color);
       overflow-x: clip;
+      overscroll-behavior-y: none;
       scrollbar-width: none;
       -ms-overflow-style: none;
-      cursor: var(--k-cursor);
+      cursor: auto;
       -webkit-user-select: none;
       user-select: none;
     }
@@ -64,8 +66,15 @@
 
     button,
     [role="slider"] {
-      cursor: var(--k-cursor);
+      cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    .play,
+    .scrub,
+    .vol,
+    .mute {
+      cursor: pointer;
     }
 
     .svg-defs {
@@ -76,13 +85,14 @@
       pointer-events: none;
     }
 
-    /* Grade cheia de K (fixa, sempre 100svh) */
+    /* Grade cheia de K (fixa, sempre 100dvh) */
     .hero {
       position: fixed;
       left: 0;
       top: 0;
       width: 100%;
-      height: 100svh;
+      height: 100vh;
+      height: 100dvh;
       display: grid;
       grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
@@ -118,42 +128,54 @@
       }
     }
 
-    /* Fundo limpo atrás de Karlla (nenhum K visível sob as letras) */
-    #karlla-backdrop {
-      position: fixed;
-      left: calc(58.3333% - 2px);
-      top: calc(76.9231svh - 2px);
-      width: calc(25% + 4px);
-      height: calc(7.6923svh + 4px);
-      background: var(--bg-color);
-      z-index: 9;
-      pointer-events: none;
-    }
-
     /* Linha de Karlla: sobe de rows-3 até a linha 3 */
     #karlla-sticky {
       position: fixed;
       left: 0;
       right: 0;
-      top: 76.9231svh; /* fallback (10/13); JS posiciona */
-      height: 7.6923svh; /* fallback (1/13); JS posiciona */
+      top: 76.9231dvh; /* fallback (10/13); JS posiciona */
+      height: 7.6923dvh; /* fallback (1/13); JS posiciona */
       display: grid;
       grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
       grid-template-rows: minmax(0, 1fr);
       z-index: 30;
       pointer-events: none;
       user-select: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+    }
+
+    /* Faixa opaca atrás das 6 letras de Karlla (absorve 1px de bleed de cada lado) */
+    #karlla-sticky .karlla-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 58.3333%; /* fallback; JS posiciona */
+      width: 25%;     /* fallback; JS posiciona */
+      background-color: var(--bg-color);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Cada célula de Karlla é opaca e fica acima da grade de K */
+    #karlla-sticky .cell {
+      position: relative;
+      z-index: 1;
+      background-color: var(--bg-color);
     }
 
     /* Vão vazado + player, recortado pela subida de Karlla */
     #player {
       position: fixed;
       left: 58.3333%;  /* fallback Desktop: coluna 15 de 24 */
-      top: 23.0769svh; /* fallback Desktop: linha 4 de 13 */
+      top: 23.0769dvh; /* fallback Desktop: linha 4 de 13 */
       width: 25%;      /* 6 colunas */
-      height: 61.5385svh; /* 8 fileiras (rows - 5) */
+      height: 61.5385dvh; /* 8 fileiras (rows - 5) */
       z-index: 10;
-      background: var(--bg-color);
+      border: 0;
+      outline: 0;
+      background-color: var(--bg-color);
       overflow: hidden;
       clip-path: inset(100% 0 0 0);
       touch-action: pan-y;
@@ -162,21 +184,21 @@
     .player-face {
       position: absolute;
       left: 50%;
-      top: 46%;
+      top: 38%;
       transform: translate(-50%, -50%);
-      width: min(74%, 18svh, 180px);
+      width: min(74%, 18dvh, 180px);
       max-width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(6px, 1.4svh, 12px);
+      gap: clamp(6px, 1.2dvh, 12px);
     }
 
     .play {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(4px, 1svh, 10px);
+      gap: clamp(4px, 1dvh, 10px);
       width: 100%;
       padding: 0;
       border: 0;
@@ -211,8 +233,8 @@
     }
 
     .play-icon svg {
-      width: clamp(14px, 3svh, 26px);
-      height: clamp(14px, 3svh, 26px);
+      width: clamp(14px, 3dvh, 26px);
+      height: clamp(14px, 3dvh, 26px);
       display: block;
       fill: currentColor;
     }
@@ -226,16 +248,100 @@
       display: block;
     }
 
+    /* Faixa de título + ações do áudio */
+    .trackbar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(3px, 0.8dvh, 8px);
+      width: 100%;
+      min-width: 0;
+    }
+
+    .track-title {
+      font-family: var(--mono);
+      font-size: clamp(10px, 1.35svh, 13px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+      color: #ffffff;
+      text-align: center;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.4dvh, 16px);
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: clamp(22px, 3dvh, 28px);
+      height: clamp(22px, 3dvh, 28px);
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--fg-color);
+      appearance: none;
+      -webkit-appearance: none;
+      transition: color 0.18s ease;
+    }
+
+    .icon-btn:hover,
+    .icon-btn:focus-visible {
+      color: #ffffff;
+      outline: none;
+    }
+
+    .icon-btn:focus-visible {
+      outline: 1px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .icon-btn svg {
+      display: block;
+      width: clamp(16px, 1.9dvh, 18px);
+      height: clamp(16px, 1.9dvh, 18px);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-btn .ico-check {
+      display: none;
+    }
+
+    .icon-btn.copied {
+      color: #ffffff;
+    }
+
+    .icon-btn.copied .ico-copy {
+      display: none;
+    }
+
+    .icon-btn.copied .ico-check {
+      display: block;
+    }
+
     /* Controles na base do vão */
     .controls {
       position: absolute;
       left: 50%;
-      bottom: clamp(10px, 6svh, 56px);
+      bottom: clamp(10px, 6dvh, 56px);
       transform: translateX(-50%);
       width: min(82%, 270px);
       display: flex;
       flex-direction: column;
-      gap: clamp(6px, 1.5svh, 14px);
+      gap: clamp(6px, 1.5dvh, 14px);
     }
 
     .scrub,
@@ -248,12 +354,12 @@
     }
 
     .scrub {
-      height: clamp(9px, 1.6svh, 15px);
+      height: clamp(9px, 1.6dvh, 15px);
       width: 100%;
     }
 
     .vol {
-      height: clamp(7px, 1.15svh, 11px);
+      height: clamp(7px, 1.15dvh, 11px);
       flex: 1;
     }
 
@@ -313,7 +419,7 @@
       justify-content: flex-start;
       gap: 6px;
       font-family: var(--mono);
-      font-size: clamp(9px, 1.35svh, 13px);
+      font-size: clamp(9px, 1.35dvh, 13px);
       line-height: 1;
       letter-spacing: 0.06em;
       color: #ffffff;
@@ -334,8 +440,8 @@
     .mute {
       display: grid;
       place-items: center;
-      width: clamp(20px, 2.6svh, 28px);
-      height: clamp(20px, 2.6svh, 28px);
+      width: clamp(20px, 2.6dvh, 28px);
+      height: clamp(20px, 2.6dvh, 28px);
       padding: 0;
       border: 1px solid var(--fg-color);
       border-radius: 0;
@@ -374,10 +480,22 @@
 
     .vol-label {
       font-family: var(--mono);
-      font-size: clamp(8px, 1.1svh, 11px);
+      font-size: clamp(8px, 1.1dvh, 11px);
       letter-spacing: 0.08em;
       color: var(--fg-color);
       line-height: 1;
+    }
+
+    @media (max-width: 640px) {
+      .player-face {
+        top: 36%;
+        width: min(78%, 16dvh, 150px);
+      }
+
+      .controls {
+        bottom: clamp(8px, 4.6dvh, 42px);
+        width: min(88%, 240px);
+      }
     }
   </style>
 </head>
@@ -403,7 +521,7 @@
     </defs>
   </svg>
 
-  <!-- Grade de K fixa: o vão é aberto pelo painel opaco do player -->
+  <!-- Grade de K fixa: a fileira de Karlla oculta apenas as 6 células que estão sob ela -->
   <header class="hero" id="hero-grid" aria-hidden="true"></header>
 
   <!-- Player dentro do vão retangular (6 colunas x (rows - 5) fileiras) -->
@@ -416,6 +534,28 @@
           <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h4.4v15H6.5zM13.1 4.5h4.4v15h-4.4z" /></svg>
         </span>
       </button>
+
+      <div class="trackbar">
+        <span class="track-title">CO—Ã - KKKKKarlla.mp3</span>
+        <div class="track-actions">
+          <button class="icon-btn" id="dl-btn" type="button" title="Baixar MP3" aria-label="Baixar MP3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v10" />
+              <path d="m8 9 4 4 4-4" />
+              <path d="M4 15.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3.5" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="copy-btn" type="button" title="Copiar URL do MP3" aria-label="Copiar URL do MP3">
+            <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="1.4" />
+              <path d="M6 15H5.4A1.4 1.4 0 0 1 4 13.6V5.4A1.4 1.4 0 0 1 5.4 4h8.2A1.4 1.4 0 0 1 15 5.4V6" />
+            </svg>
+            <svg class="ico-check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 12.5 9.5 17.5 19.5 6.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="controls">
@@ -448,11 +588,9 @@
     </div>
   </section>
 
-  <!-- Fundo limpo atrás de Karlla -->
-  <div id="karlla-backdrop" aria-hidden="true"></div>
-
   <!-- Linha de Karlla (6 letras) -->
   <div id="karlla-sticky" aria-label="Karlla">
+    <div class="karlla-band" aria-hidden="true"></div>
     <div class="cell"><svg class="glyph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#glyph-K" /></svg></div>
     <div class="cell"><svg class="glyph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#glyph-a" /></svg></div>
     <div class="cell"><svg class="glyph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#glyph-r" /></svg></div>
@@ -475,8 +613,8 @@
       var root = document.documentElement;
       var hero = document.getElementById("hero-grid");
       var karlla = document.getElementById("karlla-sticky");
-      var karllaBackdrop = document.getElementById("karlla-backdrop");
-      var karllaCells = Array.prototype.slice.call(karlla.children);
+      var karllaCells = Array.prototype.slice.call(karlla.querySelectorAll(".cell"));
+      var karllaBand = karlla.querySelector(".karlla-band");
       var player = document.getElementById("player");
 
       var audio = document.getElementById("audio");
@@ -493,6 +631,35 @@
       var geom = null;
       var builtKey = "";
       var rafId = 0;
+
+      /* Células da grade ocultas sob a fileira atual de Karlla (sem bleed de 2px) */
+      var maskedCells = [];
+      var maskedRow = -1;
+      var maskedKey = "";
+
+      function hideKarllaRow(g, row) {
+        if (row < 0) row = 0;
+        if (row > g.rows - 1) row = g.rows - 1;
+        if (row === maskedRow && g.key === maskedKey) return;
+
+        for (var i = 0; i < maskedCells.length; i++) {
+          maskedCells[i].style.visibility = "";
+        }
+        maskedCells.length = 0;
+
+        var cells = hero.children;
+        var base = row * g.cols + g.kCol;
+        for (var c = 0; c < KARLLA_LEN; c++) {
+          var cell = cells[base + c];
+          if (cell) {
+            cell.style.visibility = "hidden";
+            maskedCells.push(cell);
+          }
+        }
+
+        maskedRow = row;
+        maskedKey = g.key;
+      }
 
       function clamp01(n) {
         return n < 0 ? 0 : n > 1 ? 1 : n;
@@ -534,6 +701,10 @@
           karllaCells[c].style.gridColumn = String(g.kCol + 1 + c);
           karllaCells[c].style.gridRow = "1";
         }
+
+        maskedRow = -1;
+        maskedKey = "";
+        maskedCells.length = 0;
       }
 
       function layout() {
@@ -545,24 +716,27 @@
           builtKey = g.key;
         }
 
-        // Altura rolável = 100svh + (rows - 5) fileiras
-        document.body.style.height = String((1 + g.scrollRows / g.rows) * 100) + "svh";
+        // Altura rolável = 1 viewport + (rows - 5) fileiras
+        document.body.style.height = String((1 + g.scrollRows / g.rows) * 100) + "dvh";
 
-        karlla.style.height = String(100 / g.rows) + "svh";
-        karlla.style.top = String((g.startRow / g.rows) * 100) + "svh";
-
-        karllaBackdrop.style.left = "calc(" + (g.kCol / g.cols) * 100 + "% - 2px)";
-        karllaBackdrop.style.width = "calc(" + (KARLLA_LEN / g.cols) * 100 + "% + 4px)";
-        karllaBackdrop.style.height = "calc(" + (100 / g.rows) + "svh + 4px)";
-        karllaBackdrop.style.top = "calc(" + (g.startRow / g.rows) * 100 + "svh - 2px)";
+        karlla.style.height = String(100 / g.rows) + "dvh";
+        karlla.style.top = String((g.startRow / g.rows) * 100) + "dvh";
 
         // Vão: mesmas 6 colunas de Karlla, linhas 4..(rows-2)
-        player.style.left = String((g.kCol / g.cols) * 100) + "%";
-        player.style.width = String((KARLLA_LEN / g.cols) * 100) + "%";
-        player.style.top = String((g.holeTop / g.rows) * 100) + "svh";
-        player.style.height = String((g.holeRows / g.rows) * 100) + "svh";
+        // -1px / +2px absorvem o bleed de 1px de cada lado dos K vizinhos
+        var holeLeft = (g.kCol / g.cols) * 100;
+        var holeWidth = (KARLLA_LEN / g.cols) * 100;
+        player.style.left = "calc(" + holeLeft + "% - 1px)";
+        player.style.width = "calc(" + holeWidth + "% + 2px)";
+        player.style.top = String((g.holeTop / g.rows) * 100) + "dvh";
+        player.style.height = String((g.holeRows / g.rows) * 100) + "dvh";
         player.style.clipPath = "inset(100% 0 0 0)";
         player.style.pointerEvents = "none";
+
+        if (karllaBand) {
+          karllaBand.style.left = "calc(" + holeLeft + "% - 1px)";
+          karllaBand.style.width = "calc(" + holeWidth + "% + 2px)";
+        }
 
         updateScroll();
       }
@@ -571,11 +745,12 @@
         if (!geom) return;
         var sc = document.scrollingElement || document.documentElement;
         var max = sc.scrollHeight - window.innerHeight;
-        var p = max > 0 ? clamp01(sc.scrollTop / max) : 1;
+        var p = max > 0 ? clamp01(sc.scrollTop / max) : 0;
 
-        var kRow = geom.startRow - geom.scrollRows * p; // rows-3 -> 2
-        karlla.style.top = String((kRow / geom.rows) * 100) + "svh";
-        karllaBackdrop.style.top = "calc(" + (kRow / geom.rows) * 100 + "svh - 2px)";
+        // Direção natural: scrollY=0 -> rows-3 (fundo); rolar para baixo -> sobe até a Linha 3 (row 2)
+        var kRow = geom.startRow - geom.scrollRows * p;
+        karlla.style.top = String((kRow / geom.rows) * 100) + "dvh";
+        hideKarllaRow(geom, Math.round(kRow));
 
         // Recorte do player: topo visível = base de Karlla (nunca acima dos K)
         var insetTop = clamp01((kRow - (geom.holeTop - 1)) / geom.holeRows);
@@ -663,66 +838,157 @@
 
       audio.addEventListener("play", function () { setPlaying(true); });
       audio.addEventListener("pause", function () { setPlaying(false); });
-      audio.addEventListener("ended", function () {
-        setPlaying(false);
-        audio.currentTime = 0;
-        renderProgress();
-      });
+      audio.addEventListener("ended", function () { setPlaying(false); renderProgress(); });
+      audio.addEventListener("timeupdate", renderProgress);
       audio.addEventListener("loadedmetadata", renderProgress);
       audio.addEventListener("durationchange", renderProgress);
-      audio.addEventListener("timeupdate", renderProgress);
       audio.addEventListener("volumechange", syncVolumeUI);
 
-      function bindSlider(el, onValue) {
-        var dragging = false;
-        function apply(clientX) {
-          var r = el.getBoundingClientRect();
-          if (r.width <= 0) return;
-          onValue(clamp01((clientX - r.left) / r.width));
-        }
-        el.addEventListener("pointerdown", function (e) {
-          dragging = true;
-          try { el.setPointerCapture(e.pointerId); } catch (_) {}
-          apply(e.clientX);
-          e.preventDefault();
-        });
-        el.addEventListener("pointermove", function (e) {
-          if (dragging) apply(e.clientX);
-        });
-        function end(e) {
-          dragging = false;
-          try { el.releasePointerCapture(e.pointerId); } catch (_) {}
-        }
-        el.addEventListener("pointerup", end);
-        el.addEventListener("pointercancel", function () { dragging = false; });
+      /* ---------- Download e cópia da URL ---------- */
+
+      var MP3_URL = "http://umpedrogallego.github.io/sis/karlla/KKKKKarlla.mp3";
+      var MP3_NAME = "KKKKKarlla.mp3";
+      var dlBtn = document.getElementById("dl-btn");
+      var copyBtn = document.getElementById("copy-btn");
+
+      function anchorDownload(href, revoke) {
+        var a = document.createElement("a");
+        a.href = href;
+        a.download = MP3_NAME;
+        a.rel = "noopener";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (revoke) setTimeout(function () { URL.revokeObjectURL(href); }, 2000);
       }
 
-      bindSlider(scrub, function (ratio) {
+      function fallbackDownload() {
+        anchorDownload(MP3_URL, false);
+      }
+
+      dlBtn.addEventListener("click", function () {
+        if (typeof fetch !== "function") {
+          fallbackDownload();
+          return;
+        }
+        fetch(MP3_URL).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.blob();
+        }).then(function (blob) {
+          anchorDownload(URL.createObjectURL(blob), true);
+        }).catch(fallbackDownload);
+      });
+
+      function legacyCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+        ta.remove();
+        return ok;
+      }
+
+      var copyTimer = 0;
+      function copyFeedback() {
+        copyBtn.classList.add("copied");
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () { copyBtn.classList.remove("copied"); }, 1200);
+      }
+
+      copyBtn.addEventListener("click", function () {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(MP3_URL).then(copyFeedback).catch(function () {
+            if (legacyCopy(MP3_URL)) copyFeedback();
+          });
+        } else if (legacyCopy(MP3_URL)) {
+          copyFeedback();
+        }
+      });
+
+      /* ---------- Barra de progresso ---------- */
+
+      var scrubbing = false;
+
+      function scrubSeek(e) {
+        var r = scrub.getBoundingClientRect();
+        if (!r.width) return;
+        var ratio = clamp01((e.clientX - r.left) / r.width);
         var d = duration();
         if (d > 0) audio.currentTime = ratio * d;
         renderProgress();
+      }
+
+      scrub.addEventListener("pointerdown", function (e) {
+        if (duration() <= 0) return;
+        scrubbing = true;
+        try { scrub.setPointerCapture(e.pointerId); } catch (err) {}
+        scrubSeek(e);
+        e.preventDefault();
       });
 
-      bindSlider(vol, function (ratio) {
-        audio.muted = false;
-        audio.volume = clamp01(ratio);
-        syncVolumeUI();
+      scrub.addEventListener("pointermove", function (e) {
+        if (scrubbing) scrubSeek(e);
       });
+
+      window.addEventListener("pointerup", function () { scrubbing = false; });
+      window.addEventListener("pointercancel", function () { scrubbing = false; });
 
       scrub.addEventListener("keydown", function (e) {
         var d = duration();
-        if (!d) return;
-        var step = 5;
-        if (e.key === "ArrowRight") { audio.currentTime = Math.min(d, audio.currentTime + step); e.preventDefault(); }
-        else if (e.key === "ArrowLeft") { audio.currentTime = Math.max(0, audio.currentTime - step); e.preventDefault(); }
-        else if (e.key === "Home") { audio.currentTime = 0; e.preventDefault(); }
-        else if (e.key === "End") { audio.currentTime = d; e.preventDefault(); }
+        var step = e.shiftKey ? 10 : 5;
+        var t = audio.currentTime || 0;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") t = Math.min(d, t + step);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") t = Math.max(0, t - step);
+        else if (e.key === "Home") t = 0;
+        else if (e.key === "End") t = d;
+        else return;
+        e.preventDefault();
+        if (d > 0) audio.currentTime = t;
         renderProgress();
       });
 
+      /* ---------- Volume ---------- */
+
+      var volDragging = false;
+
+      function volSeek(e) {
+        var r = vol.getBoundingClientRect();
+        if (!r.width) return;
+        var ratio = clamp01((e.clientX - r.left) / r.width);
+        audio.muted = false;
+        audio.volume = ratio;
+        syncVolumeUI();
+      }
+
+      vol.addEventListener("pointerdown", function (e) {
+        volDragging = true;
+        try { vol.setPointerCapture(e.pointerId); } catch (err) {}
+        volSeek(e);
+        e.preventDefault();
+      });
+
+      vol.addEventListener("pointermove", function (e) {
+        if (volDragging) volSeek(e);
+      });
+
+      window.addEventListener("pointerup", function () { volDragging = false; });
+
       vol.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowRight" || e.key === "ArrowUp") { audio.muted = false; audio.volume = clamp01(audio.volume + 0.05); e.preventDefault(); }
-        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { audio.volume = clamp01(audio.volume - 0.05); e.preventDefault(); }
+        var v = audio.muted ? 0 : audio.volume;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") v = Math.min(1, v + 0.05);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v = Math.max(0, v - 0.05);
+        else return;
+        e.preventDefault();
+        audio.muted = false;
+        audio.volume = v;
         syncVolumeUI();
       });
 
@@ -736,30 +1002,35 @@
         syncVolumeUI();
       });
 
-      window.addEventListener("scroll", queueScroll, { passive: true });
-      window.addEventListener("resize", layout);
-      window.addEventListener("orientationchange", function () { setTimeout(layout, 120); });
-      if (window.matchMedia) {
-        var mq = window.matchMedia("(max-width: 640px)");
-        if (mq.addEventListener) mq.addEventListener("change", layout);
-        else if (mq.addListener) mq.addListener(layout);
+      /* ---------- Responsivo ---------- */
+
+      var resizeTimer = 0;
+      function queueLayout() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layout, 120);
       }
+
+      window.addEventListener("resize", queueLayout);
+      window.addEventListener("orientationchange", function () { setTimeout(layout, 180); });
+
+      /* ---------- Início ---------- */
 
       audio.volume = 0.9;
       syncVolumeUI();
       renderProgress();
       layout();
-      requestAnimationFrame(scrollLoop);
+      scrollLoop();
 
-      // Evita corte de letras em carregamento de fonte/pintura tardia
       window.addEventListener("load", function () {
         renderProgress();
         updateScroll();
       });
 
-      playImg.addEventListener("error", function () {
-        playImg.style.display = "none";
-      });
+      if (playImg) {
+        playImg.addEventListener("error", function () {
+          playImg.style.display = "none";
+        });
+      }
     })();
   </script>
 </body>
