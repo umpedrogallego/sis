@@ -31,9 +31,10 @@
       box-sizing: border-box;
     }
 
-    /* Rolagem nativa real: sem position: fixed no body */
     html {
       width: 100%;
+      height: 100vh;
+      height: 100dvh;
       background: var(--bg-color);
       overflow-x: clip;
       overflow-y: auto;
@@ -45,9 +46,8 @@
 
     body {
       width: 100%;
-      /* 1 viewport + (rows - 5) fileiras; --rows vem do JS (13 desktop / 18 mobile) */
-      height: calc(100vh + (var(--rows) - 5) / var(--rows) * 100vh);
-      height: calc(100dvh + (var(--rows) - 5) / var(--rows) * 100dvh);
+      height: 161.5385vh;
+      height: 161.5385dvh; /* fallback; JS recalcula a partir de --rows */
       background: var(--bg-color);
       color: var(--fg-color);
       overflow-x: clip;
@@ -88,7 +88,8 @@
     /* Grade cheia de K (fixa, sempre 100dvh) */
     .hero {
       position: fixed;
-      inset: 0;
+      left: 0;
+      top: 0;
       width: 100%;
       height: 100vh;
       height: 100dvh;
@@ -132,10 +133,8 @@
       position: fixed;
       left: 0;
       right: 0;
-      top: 76.9231vh; /* fallback (10/13); JS posiciona */
-      top: 76.9231dvh;
-      height: 7.6923vh; /* fallback (1/13); JS posiciona */
-      height: 7.6923dvh;
+      top: 76.9231dvh; /* fallback (10/13); JS posiciona */
+      height: 7.6923dvh; /* fallback (1/13); JS posiciona */
       display: grid;
       grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
       grid-template-rows: minmax(0, 1fr);
@@ -170,10 +169,8 @@
     #player {
       position: fixed;
       left: 58.3333%;  /* fallback Desktop: coluna 15 de 24 */
-      top: 23.0769vh;  /* fallback Desktop: linha 4 de 13 */
-      top: 23.0769dvh;
+      top: 23.0769dvh; /* fallback Desktop: linha 4 de 13 */
       width: 25%;      /* 6 colunas */
-      height: 61.5385vh; /* fallback; JS mede a viewport real */
       height: 61.5385dvh; /* 8 fileiras (rows - 5) */
       z-index: 10;
       border: 0;
@@ -181,6 +178,7 @@
       background-color: var(--bg-color);
       overflow: hidden;
       clip-path: inset(100% 0 0 0);
+      touch-action: pan-y;
     }
 
     .player-face {
@@ -262,7 +260,7 @@
 
     .track-title {
       font-family: var(--mono);
-      font-size: clamp(10px, 1.35dvh, 13px);
+      font-size: clamp(10px, 1.35svh, 13px);
       font-weight: 400;
       letter-spacing: 0.04em;
       line-height: 1.2;
@@ -709,13 +707,6 @@
         maskedCells.length = 0;
       }
 
-      /* Altura real da viewport de layout (acompanha a barra retrátil no iOS/Android) */
-      function viewportHeight() {
-        return root.clientHeight || window.innerHeight || 0;
-      }
-
-      var rowH = 0;
-
       function layout() {
         var g = computeGeom();
         geom = g;
@@ -725,16 +716,11 @@
           builtKey = g.key;
         }
 
-        // Altura rolável = 1 viewport + (rows - 5) fileiras (calc do body via --rows).
-        // Reforço em px com a altura real da viewport para não haver faixa vazia.
-        var viewH = viewportHeight();
-        if (viewH > 0) {
-          rowH = viewH / g.rows;
-          hero.style.height = viewH + "px";
-          karlla.style.height = rowH + "px";
-          player.style.top = (rowH * g.holeTop).toFixed(3) + "px";
-          player.style.height = (rowH * g.holeRows).toFixed(3) + "px";
-        }
+        // Altura rolável = 1 viewport + (rows - 5) fileiras
+        document.body.style.height = String((1 + g.scrollRows / g.rows) * 100) + "dvh";
+
+        karlla.style.height = String(100 / g.rows) + "dvh";
+        karlla.style.top = String((g.startRow / g.rows) * 100) + "dvh";
 
         // Vão: mesmas 6 colunas de Karlla, linhas 4..(rows-2)
         // -1px / +2px absorvem o bleed de 1px de cada lado dos K vizinhos
@@ -742,6 +728,8 @@
         var holeWidth = (KARLLA_LEN / g.cols) * 100;
         player.style.left = "calc(" + holeLeft + "% - 1px)";
         player.style.width = "calc(" + holeWidth + "% + 2px)";
+        player.style.top = String((g.holeTop / g.rows) * 100) + "dvh";
+        player.style.height = String((g.holeRows / g.rows) * 100) + "dvh";
         player.style.clipPath = "inset(100% 0 0 0)";
         player.style.pointerEvents = "none";
 
@@ -755,46 +743,33 @@
 
       function updateScroll() {
         if (!geom) return;
-        var g = geom;
-        if (!rowH) {
-          rowH = viewportHeight() / g.rows;
-        }
-
         var sc = document.scrollingElement || document.documentElement;
-        var viewH = root.clientHeight || window.innerHeight;
-        var max = sc.scrollHeight - viewH;
+        var max = sc.scrollHeight - window.innerHeight;
         var p = max > 0 ? clamp01(sc.scrollTop / max) : 0;
 
         // Direção natural: scrollY=0 -> rows-3 (fundo); rolar para baixo -> sobe até a Linha 3 (row 2)
-        var kRow = g.startRow - g.scrollRows * p;
-        karlla.style.top = (kRow * rowH).toFixed(3) + "px";
-        hideKarllaRow(g, Math.round(kRow));
+        var kRow = geom.startRow - geom.scrollRows * p;
+        karlla.style.top = String((kRow / geom.rows) * 100) + "dvh";
+        hideKarllaRow(geom, Math.round(kRow));
 
         // Recorte do player: topo visível = base de Karlla (nunca acima dos K)
-        var insetTop = clamp01((kRow - (g.holeTop - 1)) / g.holeRows);
+        var insetTop = clamp01((kRow - (geom.holeTop - 1)) / geom.holeRows);
         player.style.clipPath = "inset(" + (insetTop * 100).toFixed(4) + "% 0 0 0)";
         player.style.pointerEvents = insetTop >= 0.999 ? "none" : "auto";
       }
 
-      /* Scroll nativo: listener passivo + rAF (sem interceptar gestos de toque) */
-      var scrollQueued = false;
-      function onScroll() {
-        if (scrollQueued) return;
-        scrollQueued = true;
-        requestAnimationFrame(function () {
-          scrollQueued = false;
-          updateScroll();
-        });
+      function queueScroll() {
+        updateScroll();
       }
 
-      var layoutQueued = false;
-      function queueLayout() {
-        if (layoutQueued) return;
-        layoutQueued = true;
-        requestAnimationFrame(function () {
-          layoutQueued = false;
-          layout();
-        });
+      var lastScrollTop = -1;
+      function scrollLoop() {
+        var sc = document.scrollingElement || document.documentElement;
+        if (sc.scrollTop !== lastScrollTop) {
+          lastScrollTop = sc.scrollTop;
+          updateScroll();
+        }
+        requestAnimationFrame(scrollLoop);
       }
 
       /* ---------- Player ---------- */
@@ -956,6 +931,7 @@
         scrubbing = true;
         try { scrub.setPointerCapture(e.pointerId); } catch (err) {}
         scrubSeek(e);
+        e.preventDefault();
       });
 
       scrub.addEventListener("pointermove", function (e) {
@@ -996,6 +972,7 @@
         volDragging = true;
         try { vol.setPointerCapture(e.pointerId); } catch (err) {}
         volSeek(e);
+        e.preventDefault();
       });
 
       vol.addEventListener("pointermove", function (e) {
@@ -1027,13 +1004,13 @@
 
       /* ---------- Responsivo ---------- */
 
-      window.addEventListener("resize", queueLayout, { passive: true });
-      window.addEventListener("scroll", onScroll, { passive: true });
-      document.addEventListener("scroll", onScroll, { passive: true });
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", queueLayout, { passive: true });
-        window.visualViewport.addEventListener("scroll", queueLayout, { passive: true });
+      var resizeTimer = 0;
+      function queueLayout() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layout, 120);
       }
+
+      window.addEventListener("resize", queueLayout);
       window.addEventListener("orientationchange", function () { setTimeout(layout, 180); });
 
       /* ---------- Início ---------- */
@@ -1042,7 +1019,7 @@
       syncVolumeUI();
       renderProgress();
       layout();
-      onScroll();
+      scrollLoop();
 
       window.addEventListener("load", function () {
         renderProgress();
