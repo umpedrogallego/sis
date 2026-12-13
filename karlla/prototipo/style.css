@@ -1,0 +1,106 @@
+:root {
+  --bg-color: #710d0d;
+  --fg-color: #d50d0d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-color);
+  overscroll-behavior-y: none;
+  cursor: auto;
+}
+
+/* Scroll nativo real, com a barra escondida visualmente */
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overflow-x: hidden;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/*
+  Altura rolável = 100dvh + steps * (100dvh / rows)
+  Desktop: steps 8, rows 13 -> 100dvh + 8 * (100dvh / 13) = 161.53846dvh
+  Mobile:  steps 13, rows 18 -> 100dvh + 13 * (100dvh / 18) = 172.22222dvh
+*/
+body {
+  width: 100%;
+  height: calc(100vh + 8 * (100vh / 13));
+  height: calc(100dvh + 8 * (100dvh / 13));
+}
+
+@media (max-width: 640px) {
+  body {
+    height: calc(100vh + 13 * (100vh / 18));
+    height: calc(100dvh + 13 * (100dvh / 18));
+  }
+}
+
+/* Palco fixo acompanhando a barra dinâmica do mobile */
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-color);
+}
+
+#stage svg {
+  display: block;
+}
+
+#stage svg path {
+  fill: var(--fg-color);
+}
+
+#wall {
+  position: absolute;
+  inset: 0;
+}
+
+#wall svg {
+  width: 100%;
+  height: 100%;
+}
+
+#corridor {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#corridor-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background: var(--bg-color);
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.layer svg {
+  width: 100%;
+  height: 100%;
+}
